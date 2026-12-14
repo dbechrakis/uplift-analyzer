@@ -7,7 +7,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 RECORD = json.loads((ROOT / "outputs" / "sequential.json").read_text())
-README = (ROOT / "README.md").read_text()
+README = (ROOT / "README.md").read_text() + (ROOT / "DETAILS.md").read_text()
 VALIDATION = (ROOT / "VALIDATION.md").read_text()
 LABELS = ("fixed", "peek", "bonferroni", "pocock", "obf", "msprt")
 
