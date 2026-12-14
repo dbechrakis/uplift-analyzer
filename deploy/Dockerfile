@@ -32,6 +32,8 @@ ENV PATH="/opt/venv/bin:$PATH" \
 RUN apt-get update \
  && apt-get install -y --no-install-recommends --only-upgrade \
       apt=3.0.4 libapt-pkg7.0=3.0.4 zlib1g=1:1.3.dfsg+really1.3.1-1+deb13u1 \
+      libc-bin=2.41-12+deb13u6 libc6=2.41-12+deb13u6 libzstd1=1.5.7+dfsg-1+deb13u1 \
+      libssl3t64=3.5.10-1~deb13u1 openssl=3.5.10-1~deb13u1 openssl-provider-legacy=3.5.10-1~deb13u1 \
  && rm -rf /var/lib/apt/lists/*
 
 RUN groupadd --system --gid 10001 app \
