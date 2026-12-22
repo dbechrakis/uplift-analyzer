@@ -3,7 +3,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingClassifier
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import StratifiedKFold, train_test_split
 
 from core._common import check_alpha, check_outcome, resolve_source
 from core.data import FEATURES
@@ -100,6 +100,29 @@ def t_learner_scores(
 ) -> np.ndarray:
     model_t, model_c = fit_t_learner(train, outcome, features, seed, max_iter)
     return model_t.predict_proba(test[features])[:, 1] - model_c.predict_proba(test[features])[:, 1]
+
+
+def selection_curve(
+    train: pd.DataFrame,
+    outcome: str,
+    features: list[str],
+    seed: int = 42,
+    max_iter: int = 100,
+    folds: int = 5,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Qini curve of the training users, each scored by a model that never saw them.
+
+    A share to target is chosen here and paid for on the held-out users, so the reported profit is
+    not the best of many tries on the users it is measured on.
+    """
+    strata = train["treatment"].to_numpy() * 2 + train[outcome].to_numpy()
+    score = np.empty(len(train))
+    splitter = StratifiedKFold(n_splits=folds, shuffle=True, random_state=seed)
+    for fit, rest in splitter.split(train, strata):
+        score[rest] = t_learner_scores(
+            train.iloc[fit], train.iloc[rest], outcome, features, seed, max_iter
+        )
+    return qini_arrays(train[outcome].to_numpy(), train["treatment"].to_numpy(), score)
 
 
 def qini_analysis(

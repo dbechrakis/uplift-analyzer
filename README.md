@@ -16,7 +16,7 @@
 - **The ad works, but less than it looks.** The raw effect on visits is **+1.03 pp**. Adjusted for user features it is **+0.77 pp**, because assignment turned out to be slightly predictable (classifier AUC 0.508), even though the standard split check passed. Two independent corrections agree.
 - **The real effect hides in the people who saw the ad.** Only 3.6% of treated users were exposed. Among them, the effect on visits is about **+22 pp** (instrumental-variable estimate, adjusted).
 - **A model finds the responders.** The top 10% of users by predicted uplift hold 75% of the incremental conversions. Corrected for the assignment imbalance, the conversion evidence gets weaker, and that is reported too.
-- **Blanket targeting loses money in a realistic scenario.** At 30 per conversion and 0.05 per contact, targeting everyone loses 15.7k per million users. Targeting the model's best 10.5% earns 21.7k.
+- **Blanket targeting loses money in a realistic scenario.** At 30 per conversion and 0.05 per contact, targeting everyone loses 15.7k per million users. Targeting the model's top 11.8% earns 20.9k, a share chosen on other users than the ones it is measured on.
 - **Peeking is expensive.** Checking a test 20 times and stopping at the first win declares a false winner in about **one experiment in four**. Group sequential rules hold the planned 5%.
 
 ## The LLM that cannot make up numbers
@@ -60,7 +60,7 @@ No dataset? Pick "Synthetic demo" in the sidebar. The LLM and Docker setup are i
 
 - **Benchmark, not a forecast.** Criteo pooled and sub-sampled several tests, so effect sizes do not predict a real campaign.
 - **Adjustment covers observed features only.** Unobserved imbalance would remain.
-- **Targeting profit is a scenario** with assumed value and cost, and it is optimistic because the optimum is picked on the same users.
+- **Targeting profit is a scenario** with assumed value and cost, and its interval is wide: 5.5k to 35.6k around 20.9k.
 - **A small model can still misread a correct number.** The check catches invented numbers, not wrong interpretations.
 
 ## Go deeper

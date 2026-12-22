@@ -254,7 +254,6 @@ class Toolbox:
                 audience_size=args.get("audience_size", 1_000_000),
                 value_per_conversion=args.get("value_per_conversion", 30.0),
                 cost_per_contact=args.get("cost_per_contact", 0.05),
-                n_bootstrap=QINI_BOOTSTRAP,
                 data_source=source,
             ).to_dict()
         if name == "required_sample_size":

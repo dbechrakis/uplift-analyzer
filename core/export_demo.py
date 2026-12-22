@@ -6,6 +6,8 @@ import time
 from datetime import date
 from pathlib import Path
 
+import numpy as np
+
 from core.adjusted import regression_adjusted_effect
 from core.balance import covariate_balance
 from core.cace import adjusted_complier_effect, complier_effect
@@ -14,9 +16,21 @@ from core.learners import compare_uplift_learners
 from core.metrics import average_treatment_effect, relative_uplift
 from core.segments import uplift_by_segment
 from core.srm import sample_ratio_check
-from core.uplift_model import qini_analysis, split_holdout
+from core.uplift_model import (
+    qini_analysis,
+    qini_arrays,
+    selection_curve,
+    split_holdout,
+    t_learner_scores,
+)
 
 OUTCOMES = ("conversion", "visit")
+
+
+def every_thousandth(qini: np.ndarray) -> list[float]:
+    """Curve at 0, 0.1%, ..., 100% of the users. 201 points move the profit by up to 1,000."""
+    at = np.linspace(0, len(qini) - 1, 1001).round().astype(int)
+    return [round(float(v), 2) for v in qini[at]]
 
 
 def build_demo_data(
@@ -53,7 +67,13 @@ def build_demo_data(
         out["sampling_validation"] = validation["sampling"]
         out["code_simulations"] = validation["code_simulations"]
     for outcome in OUTCOMES:
-        _, test = split_holdout(df, outcome, 0.3, 42)
+        train, test = split_holdout(df, outcome, 0.3, 42)
+        _, chosen_on = selection_curve(train, outcome, FEATURES, 42, max_iter)
+        _, paid_on = qini_arrays(
+            test[outcome].to_numpy(),
+            test["treatment"].to_numpy(),
+            t_learner_scores(train, test, outcome, FEATURES, 42, max_iter),
+        )
         qini = qini_analysis(
             df,
             outcome=outcome,
@@ -75,6 +95,9 @@ def build_demo_data(
             "policy_scale": {
                 "n_test": len(test),
                 "treated_share_test": float(test["treatment"].mean()),
+                "n_treated_train": int(train["treatment"].sum()),
+                "choose_qini": every_thousandth(chosen_on),
+                "pay_qini": every_thousandth(paid_on),
             },
             "learners": compare_uplift_learners(
                 df, outcome, n_bootstrap=learner_bootstrap, max_iter=max_iter

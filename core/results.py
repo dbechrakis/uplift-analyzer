@@ -237,8 +237,8 @@ class PolicyResult(Serializable):
     points: list[PolicyPoint] = field(default_factory=list)
     scenario_note: str = (
         "Scenario: value and cost are assumptions, not measured. The profit interval reflects "
-        "sampling noise at the chosen fraction. The fraction itself is chosen on the same "
-        "held-out users, so the optimum is slightly optimistic."
+        "sampling noise at the chosen fraction. The fraction is chosen on the training users and "
+        "the profit is measured on held-out users, so it is not the best of many tries."
     )
 
 

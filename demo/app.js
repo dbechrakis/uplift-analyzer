@@ -135,23 +135,28 @@
     var q = o().qini, sc = o().policy_scale;
     var audience = Math.max(1000, +$("audience").value || 1000000), value = Math.max(0.01, +$("value").value || 30), cost = Math.max(0, +$("cost").value || 0);
     var scale = audience / (sc.n_test * sc.treated_share_test), finalQ = q.curve_qini[q.curve_qini.length - 1];
-    var best = 0, bestProfit = -Infinity, model = [], random = [];
+    // The share is chosen on the training users and paid for on the held-out ones, as in core/policy.py.
+    var best = 0, bestTrain = -Infinity, model = [], random = [];
+    sc.choose_qini.forEach(function (gain, i) {
+      var p = value * gain / sc.n_treated_train - cost * i / 1000;
+      if (p > bestTrain) { bestTrain = p; best = i; }
+    });
     q.curve_x.forEach(function (x, i) {
       var inc = q.curve_qini[i] * scale, pm = value * inc - cost * x * audience, pr = value * finalQ * scale * x - cost * x * audience;
       model.push(pm); random.push(pr);
-      if (pm > bestProfit) { bestProfit = pm; best = i; }
     });
-    var all = model[model.length - 1], bx = q.curve_x[best], breakeven = value * finalQ * scale / audience;
-    $("policy-metrics").innerHTML = metric("Best share to target", pct(bx, 1)) + metric("Incremental conversions", num(q.curve_qini[best] * scale)) +
+    var bx = best / 1000, bestInc = sc.pay_qini[best] * scale, bestProfit = value * bestInc - cost * bx * audience;
+    var all = model[model.length - 1], breakeven = value * finalQ * scale / audience;
+    $("policy-metrics").innerHTML = metric("Best share to target", pct(bx, 1)) + metric("Incremental conversions", num(bestInc)) +
       metric("Profit at best share", num(bestProfit)) + metric("Profit if everyone is targeted", num(all));
     Plotly.newPlot("chart-policy", [
       { type: "scatter", x: q.curve_x.map(function (x) { return x * 100; }), y: model, name: "Uplift model", line: { color: token("--accent"), width: 3 } },
       { type: "scatter", x: q.curve_x.map(function (x) { return x * 100; }), y: random, name: "Random targeting", line: { color: token("--control"), dash: "dash" } },
-      { type: "scatter", mode: "markers", x: [bx * 100], y: [bestProfit], name: "Best share", marker: { size: 13, color: token("--good") } }
+      { type: "scatter", mode: "markers", x: [bx * 100], y: [bestProfit], name: "Chosen share", marker: { size: 13, color: token("--good") } }
     ], layout({ xaxis: { title: "Share of audience targeted (%)", gridcolor: token("--line") }, yaxis: { title: "Scenario profit", gridcolor: token("--line"), zeroline: true, zerolinecolor: token("--control") },
       legend: { orientation: "h", y: -0.25 }, height: 340 }), CFG);
     $("policy-text").textContent = "Targeting everyone only pays when the cost per contact is below " + breakeven.toFixed(4) + " (this is value x the all-users effect on the held-out split). " +
-      "The optimum is chosen on the same held-out users, so it is slightly optimistic, and no interval is shown here. The app computes a bootstrap interval for any scenario.";
+      "The share is chosen on the training users and its profit is measured on held-out users, so the marker need not sit on the peak. No interval is shown here. The app computes a bootstrap interval for any scenario.";
   }
 
   function renderDesign() {

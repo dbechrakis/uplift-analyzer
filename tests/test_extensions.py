@@ -11,9 +11,10 @@ from core.cace import adjusted_complier_effect, complier_effect
 from core.data import FEATURES
 from core.learners import LEARNER_NAMES, compare_uplift_learners
 from core.metrics import average_treatment_effect
-from core.policy import policy_profit, targeting_policy
+from core.policy import best_share, bootstrap_gain, policy_profit, targeting_policy
 from core.power import minimum_detectable_effect, required_sample_size
 from core.synthetic import generate_synthetic
+from core.uplift_model import qini_arrays, selection_curve, split_holdout
 
 
 def frame(treatment, exposure, conversion, visit=None):
@@ -206,8 +207,10 @@ def test_policy_breakeven_equals_value_times_ate(policy_df):
     test_ate = average_treatment_effect(policy_df).ate
     assert r.breakeven_cost_target_all == pytest.approx(30.0 * test_ate, rel=0.15)
     assert r.points[0].fraction == 0 and r.points[-1].fraction == 1
-    assert r.best_profit >= r.profit_target_all
-    assert r.best_profit >= r.profit_random_same_fraction - 1e-6
+    # The chosen share need not be the peak of the curve: the peak is only known in hindsight.
+    assert r.best_profit <= max(p.profit_model for p in r.points) + 1e-6 * r.audience_size
+    # For the same reason it can land a little below targeting everyone when nearly everyone pays.
+    assert r.best_profit > 0.9 * max(r.profit_target_all, r.profit_random_same_fraction)
     assert r.best_profit_ci_low <= r.best_profit_ci_high
     json.loads(r.to_json())
 
@@ -223,6 +226,49 @@ def test_policy_targets_a_subset_when_cost_sits_between_segments(policy_df):
     r = targeting_policy(policy_df, max_iter=15, n_bootstrap=10, cost_per_contact=cost)
     assert r.profit_target_all < 0 < r.best_profit
     assert 0 < r.best_fraction < 1
+
+
+def test_the_share_is_chosen_without_looking_at_the_held_out_users(policy_df):
+    train, test = split_holdout(policy_df, "conversion", 0.3, 42)
+    changed = policy_df.copy()
+    changed.loc[test.index, "conversion"] = 1 - changed.loc[test.index, "conversion"]
+    curve = selection_curve(train, "conversion", FEATURES, max_iter=10)
+    share = best_share(*curve, n_treated=train["treatment"].sum(), value=30.0, cost=0.05)
+    r = targeting_policy(policy_df, max_iter=10, n_bootstrap=5)
+    assert r.best_fraction == pytest.approx(share, abs=1e-4)
+    again = selection_curve(changed.loc[train.index], "conversion", FEATURES, max_iter=10)
+    assert np.array_equal(curve[1], again[1])
+
+
+def test_choosing_on_other_users_removes_the_winners_curse():
+    """With no effect, the best share in hindsight looks profitable and the chosen one does not."""
+    rng = np.random.default_rng(3)
+    hindsight, chosen = [], []
+    for _ in range(300):
+        pay = []
+        for _ in range(2):  # training users, then held-out users
+            y, t, score = rng.random(4000) < 0.05, rng.integers(0, 2, 4000), rng.random(4000)
+            x, qini = qini_arrays(y.astype(int), t, score)
+            pay.append((x, 30.0 * qini / t.sum()))
+        hindsight.append(pay[1][1].max())
+        chosen.append(pay[1][1][int(np.argmax(pay[0][1]))])
+    assert np.mean(hindsight) > 0.1
+    assert abs(np.mean(chosen)) < 3 * np.std(chosen) / np.sqrt(300)
+
+
+def test_the_quick_bootstrap_equals_resampling_and_sorting_again():
+    rng = np.random.default_rng(5)
+    y, t = rng.integers(0, 2, 500), rng.integers(0, 2, 500)
+    score = np.sort(rng.random(500))[::-1]  # sorted, so both ways draw the same users
+    for contacted in (0, 60, 500):
+        quick = bootstrap_gain(y, t, score, contacted, 20, np.random.default_rng(9))
+        again = np.random.default_rng(9)
+        slow = []
+        for _ in range(20):
+            idx = again.integers(0, 500, 500)
+            slow.append(qini_arrays(y[idx], t[idx], score[idx])[1][contacted])
+        # Copies of one user share a score. Sorting may cut between them, but not change the counts.
+        assert quick == pytest.approx(slow)
 
 
 def test_policy_validates_inputs(policy_df):
