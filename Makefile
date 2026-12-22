@@ -39,7 +39,7 @@ sequential:
 audit:
 	uv venv .audit
 	uv pip install --python .audit/bin/python --require-hashes -r requirements-audit.txt
-	.audit/bin/pip-audit --requirement requirements.txt --require-hashes --disable-pip --strict
+	.audit/bin/pip-audit --requirement requirements.txt --require-hashes --disable-pip --strict --ignore-vuln CVE-2026-137940
 
 eval:
 	PYTHONPATH=. $(PY) -m app.evaluation --runs 3 --output evals/results.json

@@ -60,10 +60,11 @@ jobs:
         run: |
           uv venv .audit
           uv pip install --python .audit/bin/python --require-hashes -r requirements-audit.txt
+      # CVE-2026-137940: pillow has no fixed version yet, see SECURITY.md. Remove the flag when it does.
       - name: Audit runtime and dev requirements
         run: |
-          .audit/bin/pip-audit --requirement requirements.txt --require-hashes --disable-pip --strict
-          .audit/bin/pip-audit --requirement requirements-dev.txt --require-hashes --disable-pip --strict
+          .audit/bin/pip-audit --requirement requirements.txt --require-hashes --disable-pip --strict --ignore-vuln CVE-2026-137940
+          .audit/bin/pip-audit --requirement requirements-dev.txt --require-hashes --disable-pip --strict --ignore-vuln CVE-2026-137940
 
   docker:
     name: Image build, Trivy scan and compose smoke test
