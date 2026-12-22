@@ -12,9 +12,10 @@ COPY requirements.txt requirements-audit.txt ./
 RUN uv venv /opt/venv \
  && uv pip sync --python /opt/venv/bin/python --require-hashes requirements.txt
 
+# CVE-2026-137940: pillow has no fixed version yet, see SECURITY.md. Remove the flag when it does.
 RUN uv venv /opt/audit \
  && uv pip sync --python /opt/audit/bin/python --require-hashes requirements-audit.txt \
- && /opt/audit/bin/pip-audit --requirement requirements.txt --require-hashes --disable-pip --strict
+ && /opt/audit/bin/pip-audit --requirement requirements.txt --require-hashes --disable-pip --strict --ignore-vuln CVE-2026-137940
 
 FROM python:3.12-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14 AS runtime
 
