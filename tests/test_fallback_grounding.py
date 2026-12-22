@@ -80,6 +80,22 @@ def test_grounding_flags_invented_numbers_and_ignores_names_and_thresholds():
     assert flagged == ["42.5"]
 
 
+def test_grounding_flags_a_sign_the_result_does_not_have():
+    gain, loss = {"ate": 0.0012}, {"ate": -0.0012, "ci_low": -0.0018, "ci_high": 0.0006}
+    assert ungrounded_numbers("The effect is -0.12 pp.", gain) == ["-0.12"]
+    assert ungrounded_numbers("The effect is \u22120.12 pp.", gain) == ["-0.12"]
+    assert ungrounded_numbers("The effect is +0.12 pp.", loss) == ["+0.12"]
+    assert ungrounded_numbers("The effect is -0.12 pp (-0.18 to 0.06).", loss) == []
+    # Without a sign the direction is in the words, which this check does not read.
+    assert ungrounded_numbers("Conversion fell by 0.12 pp.", loss) == []
+
+
+def test_grounding_does_not_read_a_dash_as_a_sign():
+    result = {"ci_low": 0.0006, "ci_high": 0.0018}
+    for text in ("0.06-0.18", "0.06% -0.18%", "0.06 pp - 0.18 pp", "between 0.06\u20130.18"):
+        assert ungrounded_numbers(text, result) == [], text
+
+
 def test_grounding_uses_tool_arguments_too():
     assert ungrounded_numbers("Using 7 bins.", {}, {"n_bins": 7}) == []
 

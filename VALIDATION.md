@@ -203,3 +203,9 @@ Run once with `make sequential` on the design fixed above (design commit `25b64f
 **One real replay, an illustration and not a result.** The real treated versus control test on the default 500,000 sample, in a random arrival order with seed 42, at 20 equally spaced looks. The final visit estimate is +1.19 pp (95% CI 1.04 to 1.34). The table is in the README. The effect is large, so every rule stops early.
 
 **Limits.** Arrival order is random, so there is no weekday or novelty pattern. One dataset and one family of rare binary outcomes. The covariate is a model prediction and not a pre-period outcome. Experiments share users across replications, so the Monte Carlo intervals are slightly too narrow. The `fixed` rule rejects 5.36% and not 5.00%, which is within about one and a quarter Monte Carlo standard errors.
+
+## The grounding check reads the sign — 2026-12-22
+
+- The check compared sizes only, so "-0.12 pp" passed for an effect of +0.12 pp. A written sign must now match a tool value with that sign. A dash between two numbers is not read as a sign, and a number without a sign passes as before.
+- Directions given in words ("fell by 0.12 pp") are still not checked.
+- The stored traces of the 61-question run (`evals/results.json`) were scored again: no answer changed. The live model was not rerun for this entry.
