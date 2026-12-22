@@ -157,7 +157,7 @@ def policy_figure(result: dict[str, Any]) -> go.Figure:
         x=[result["best_fraction"] * 100],
         y=[result["best_profit"]],
         mode="markers",
-        name="Best share",
+        name="Chosen share",
         marker={"size": 13, "color": SIGNIFICANT},
     )
     fig.update_layout(

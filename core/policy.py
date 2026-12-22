@@ -6,7 +6,7 @@ import pandas as pd
 from core._common import check_alpha, check_outcome, resolve_source
 from core.data import FEATURES
 from core.results import PolicyPoint, PolicyResult
-from core.uplift_model import qini_arrays, split_holdout, t_learner_scores
+from core.uplift_model import qini_arrays, selection_curve, split_holdout, t_learner_scores
 
 
 def policy_profit(
@@ -24,6 +24,43 @@ def policy_profit(
     return incremental, profit_model, profit_random
 
 
+def best_share(
+    fraction: np.ndarray, qini: np.ndarray, n_treated: float, value: float, cost: float
+) -> float:
+    """Share of the audience with the highest profit per user on this curve."""
+    return float(fraction[int(np.argmax(value * qini / n_treated - cost * fraction))])
+
+
+def bootstrap_gain(
+    y: np.ndarray,
+    t: np.ndarray,
+    score: np.ndarray,
+    contacted: int,
+    draws: int,
+    rng: np.random.Generator,
+) -> np.ndarray:
+    """Qini gain of the top `contacted` users in each resample of the held-out users.
+
+    A resample is a count per user. The users are sorted once, so 2,000 draws stay quick.
+    """
+    n = len(y)
+    order = np.argsort(-score, kind="stable")
+    y_s, t_s = y[order].astype(float), t[order].astype(float)
+    gains = np.zeros(draws)
+    if contacted == 0:
+        return gains
+    for b in range(draws):
+        counts = np.bincount(rng.integers(0, n, n), minlength=n)
+        reached = np.cumsum(counts)
+        last = int(np.searchsorted(reached, contacted))
+        top = counts[: last + 1].astype(float)
+        top[last] -= reached[last] - contacted
+        treated, control = top * t_s[: last + 1], top * (1 - t_s[: last + 1])
+        ratio = treated.sum() / control.sum() if control.sum() > 0 else 0.0
+        gains[b] = treated @ y_s[: last + 1] - control @ y_s[: last + 1] * ratio
+    return gains
+
+
 def targeting_policy(
     df: pd.DataFrame,
     outcome: str = "conversion",
@@ -34,7 +71,7 @@ def targeting_policy(
     test_size: float = 0.3,
     seed: int = 42,
     max_iter: int = 100,
-    n_bootstrap: int = 200,
+    n_bootstrap: int = 2000,
     n_points: int = 101,
     alpha: float = 0.05,
     data_source: str | None = None,
@@ -53,18 +90,17 @@ def targeting_policy(
     _, profit_model, profit_random = policy_profit(
         fraction, qini, scale, audience_size, value_per_conversion, cost_per_contact
     )
-    best = int(np.argmax(profit_model))
+    chosen = best_share(
+        *selection_curve(train, outcome, features, seed, max_iter),
+        n_treated=float(train["treatment"].sum()),
+        value=value_per_conversion,
+        cost=cost_per_contact,
+    )
     n = len(y)
+    best = int(round(chosen * n))
     rng = np.random.default_rng(seed)
-    boot = np.empty(n_bootstrap)
-    for b in range(n_bootstrap):
-        idx = rng.integers(0, n, n)
-        fb, qb = qini_arrays(y[idx], t[idx], score[idx])
-        position = min(int(round(fraction[best] * (len(fb) - 1))), len(fb) - 1)
-        profit = value_per_conversion * qb[position] * scale - (
-            cost_per_contact * fb[position] * audience_size
-        )
-        boot[b] = profit
+    gains = bootstrap_gain(y, t, score, best, n_bootstrap, rng)
+    boot = value_per_conversion * gains * scale - cost_per_contact * best / n * audience_size
     low, high = np.quantile(boot, [alpha / 2, 1 - alpha / 2])
     grid = np.unique(np.linspace(0, len(fraction) - 1, n_points).round().astype(int))
     points = [
