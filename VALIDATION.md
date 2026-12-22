@@ -40,7 +40,7 @@ All 13,979,592 users, streamed in chunks:
 - `adjusted_complier_effect` adjusts both parts for the features with the same Lin interacted regression and takes their ratio. The delta-method interval uses the HC1 covariance of the two coefficients, which share one design matrix. `make validate` computes it on all rows in chunks (`full_adjusted_cace`), and a test checks the chunked and direct versions agree.
 - On all 13,979,592 users the adjusted exposure share is 3.543% against 3.604% raw, and the CACE is +21.83 pp on visits (95% CI 21.11 to 22.55) against +28.70 raw, and +2.83 pp on conversions (2.64 to 3.02) against +3.20. The visit estimate falls by about a quarter, in line with the intent-to-treat effect.
 - In a simulation where assignment and exposure both depend on a feature that also drives the outcome (200 runs), the raw estimate is biased upward and the adjusted interval covers the planted effect at the nominal rate (`tests/test_extensions.py`). With no covariates the adjusted estimate equals the raw one exactly.
-- The language-model tool `complier_effect` still returns the raw figure, because changing a tool result requires rerunning the evaluation. The app and the demo show the adjusted figure next to it and say which to read first.
+- Until 2026-12-22 the language-model tool `complier_effect` returned the raw figure. It now leads with the adjusted one (last section).
 
 ## Correctness of the statistics code (2026-10-28)
 
@@ -209,3 +209,8 @@ Run once with `make sequential` on the design fixed above (design commit `25b64f
 - The check compared sizes only, so "-0.12 pp" passed for an effect of +0.12 pp. A written sign must now match a tool value with that sign. A dash between two numbers is not read as a sign, and a number without a sign passes as before.
 - Directions given in words ("fell by 0.12 pp") are still not checked.
 - The stored traces of the 61-question run (`evals/results.json`) were scored again: no answer changed. The live model was not rerun for this entry.
+
+## The language model now reads the adjusted effect on exposed users — 2026-12-22
+
+- The tool `complier_effect` returned the raw estimate, although this file calls the adjusted one the better estimate. Its `itt` and `cace` are now adjusted for the features, and the raw ones follow as `unadjusted_itt` and `unadjusted_cace`. The complier and never-taker rates stay unadjusted, and the app says so.
+- `evals/results.json` holds answers from the old tool result, so its recorded answers on exposed users quote raw figures. It was not rerun. The CI evaluation on synthetic data runs with the new result.

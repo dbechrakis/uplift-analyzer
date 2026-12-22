@@ -129,8 +129,10 @@ def _explain_cace(r: dict[str, Any]) -> str:
     text = (
         f"Only {_pct(r['exposure_rate_treated'], 1)} of treated users were actually exposed. "
         f"The intent-to-treat effect on {r['outcome']} (effect of being assigned) is "
-        f"{_pp(r['itt'])}; for users who actually saw the ad it is {_pp(r['cace'])} "
-        f"(95% CI {r['cace_ci_low'] * 100:.2f} to {r['cace_ci_high'] * 100:.2f})."
+        f"{_pp(r['itt'])} after adjusting for the features; "
+        f"for users who actually saw the ad it is {_pp(r['cace'])} "
+        f"(95% CI {r['cace_ci_low'] * 100:.2f} to {r['cace_ci_high'] * 100:.2f}). Without the "
+        f"adjustment it would be {_pp(r['unadjusted_cace'])}."
     )
     text += (
         f" Comparing exposed treated users with all control users would give "
