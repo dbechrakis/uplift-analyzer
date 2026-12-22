@@ -9,7 +9,7 @@ import pandas as pd
 
 from core.adjusted import regression_adjusted_effect
 from core.balance import covariate_balance
-from core.cace import complier_effect
+from core.cace import adjusted_complier_effect, complier_effect
 from core.data import FEATURES, OUTCOMES, describe
 from core.learners import compare_uplift_learners
 from core.metrics import average_treatment_effect, relative_uplift
@@ -77,7 +77,8 @@ TOOL_DEFINITIONS: dict[str, dict[str, Any]] = {
         "required": ["outcome"],
     },
     "complier_effect": {
-        "description": "Effect on users who actually saw the ad (CACE) versus the intent-to-treat.",
+        "description": "Effect on users who actually saw the ad (CACE), adjusted for the features, "
+        "versus the intent-to-treat.",
         "properties": {"outcome": {**OUTCOME_PARAM, "enum": ["conversion", "visit"]}},
         "required": ["outcome"],
     },
@@ -193,6 +194,22 @@ def validate_arguments(name: str, arguments: Any) -> dict[str, Any]:
     return dict(arguments)
 
 
+def effect_on_exposed(df: pd.DataFrame, outcome: str, source: str) -> dict[str, Any]:
+    """The adjusted estimate leads. Assignment leans on the features, which biases the raw one."""
+    raw = complier_effect(df, outcome, data_source=source).to_dict()
+    adjusted = adjusted_complier_effect(df, outcome, data_source=source).to_dict()
+    return {
+        **{k: v for k, v in raw.items() if k not in ("itt_ci_low", "itt_ci_high")},
+        "itt": adjusted["adjusted_itt"],
+        **{k: adjusted[k] for k in ("cace", "cace_std_error", "cace_ci_low", "cace_ci_high")},
+        "method": adjusted["method"],
+        "unadjusted_itt": raw["itt"],
+        "unadjusted_cace": raw["cace"],
+        "unadjusted_cace_ci_low": raw["cace_ci_low"],
+        "unadjusted_cace_ci_high": raw["cace_ci_high"],
+    }
+
+
 class Toolbox:
     def __init__(self, df: pd.DataFrame, data_source: str | None = None) -> None:
         self.df = df
@@ -229,7 +246,7 @@ class Toolbox:
         if name == "regression_adjusted_effect":
             return regression_adjusted_effect(df, args["outcome"], data_source=source).to_dict()
         if name == "complier_effect":
-            return complier_effect(df, args["outcome"], data_source=source).to_dict()
+            return effect_on_exposed(df, args["outcome"], source)
         if name == "targeting_policy":
             return targeting_policy(
                 df,

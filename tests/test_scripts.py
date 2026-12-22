@@ -4,6 +4,7 @@ import pytest
 
 import core.export_demo as export_demo
 import core.validate as validate
+from core import report as report_module
 from core.adjusted import regression_adjusted_effect
 from core.cace import adjusted_complier_effect
 from core.report import build_report
@@ -104,3 +105,24 @@ def test_report_builder_covers_all_core_sections(small):
     report = build_report(small, "visit", "f2", n_bootstrap=5)
     assert set(report) == {"dataset", "sample_ratio", "ate", "relative_uplift", "segments", "qini"}
     json.dumps(report)
+
+
+@pytest.mark.parametrize("compact", [True, False])
+def test_the_report_command_prints_one_json_document(compact, monkeypatch, capsys):
+    argv = [
+        "report",
+        "--synthetic",
+        "--sample-size",
+        "12000",
+        "--outcome",
+        "visit",
+        "--bootstrap",
+        "3",
+    ]
+    monkeypatch.setattr("sys.argv", argv + (["--compact"] if compact else []))
+    report_module.main()
+    banner, _, body = capsys.readouterr().out.partition("{")
+    assert "synthetic" in banner.lower()
+    printed = json.loads("{" + body)
+    assert printed["ate"]["outcome"] == "visit" and printed["runtime_seconds"] >= 0
+    assert ("curve_x" in printed["qini"]) is not compact

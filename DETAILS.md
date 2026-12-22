@@ -156,8 +156,8 @@ Open http://127.0.0.1:8501. The containers cannot reach the internet, so fetch t
 | `regression_adjusted_effect` | Lin (2013) interacted OLS with robust errors, and the variance change versus the raw estimate |
 | `propensity_weighted_effect` | cross-fitted gradient-boosting propensities, Hajek inverse-propensity weighting, overlap diagnostics, linearized standard error |
 | `relative_uplift` | lift versus control with delta-method CI on the log risk ratio |
-| `complier_effect` | intent-to-treat, effect on exposed users (Wald IV, delta-method CI), complier and never-taker rates, naive comparison |
-| `adjusted_complier_effect` | effect on exposed users with the effect and the exposure share both adjusted for the features (Lin regression on each, delta-method CI with their covariance). Shown in the app and demo, not a language-model tool |
+| `complier_effect` | intent-to-treat and effect on exposed users, both adjusted for the features, with the unadjusted figures, complier and never-taker rates and the naive comparison beside them |
+| `adjusted_complier_effect` | effect on exposed users with the effect and the exposure share both adjusted for the features (Lin regression on each, delta-method CI with their covariance). Shown in the app and demo, and returned by the tool above |
 | `covariate_balance` | standardized differences per feature and a classifier AUC with bootstrap CI |
 | `sample_ratio_check` | chi-square test of the treatment share (default 0.85) |
 | `uplift_by_segment` | per-bin effect (dominant values get their own bin) with Benjamini-Hochberg adjusted p-values |
