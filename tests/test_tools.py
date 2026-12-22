@@ -3,7 +3,10 @@ import json
 import pytest
 
 from app import tools
+from app.fallback import explain
+from app.grounding import ungrounded_numbers
 from app.tools import TOOL_DEFINITIONS, Toolbox, ToolError, tool_specs, validate_arguments
+from core.cace import adjusted_complier_effect, complier_effect
 from core.metrics import average_treatment_effect
 from core.synthetic import generate_synthetic
 
@@ -57,6 +60,18 @@ def test_every_tool_runs_and_is_json_serializable(toolbox, name, args, monkeypat
     assert trace.error is None
     json.dumps(trace.result)
     assert trace.result["data_source"] == "synthetic"
+
+
+def test_the_exposed_effect_tool_answers_with_the_adjusted_estimate(toolbox):
+    r = toolbox.call("complier_effect", {"outcome": "visit"}).result
+    adjusted = adjusted_complier_effect(toolbox.df, "visit")
+    raw = complier_effect(toolbox.df, "visit")
+    assert (r["cace"], r["cace_ci_low"]) == (adjusted.cace, adjusted.cace_ci_low)
+    assert (r["unadjusted_cace"], r["unadjusted_itt"]) == (raw.cace, raw.itt)
+    assert r["cace"] != r["unadjusted_cace"]
+    text = explain("complier_effect", r)
+    assert f"{adjusted.cace * 100:+.2f}" in text or f"{adjusted.cace * 100:+.3f}" in text
+    assert ungrounded_numbers(text, [r]) == []
 
 
 def test_qini_tool_strips_curves_for_the_llm_but_keeps_them_raw(toolbox, monkeypatch):

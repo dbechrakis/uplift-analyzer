@@ -10,7 +10,6 @@ from app.config import Settings
 from app.fallback import explain
 from app.llm_client import LlamaClient
 from app.tools import TOOL_DEFINITIONS, Toolbox, ToolTrace
-from core.cace import adjusted_complier_effect
 from core.data import (
     DEFAULT_SEED,
     FEATURES,
@@ -126,20 +125,16 @@ def render_exposure(toolbox: Toolbox, outcome: str) -> None:
     if not trace.result:
         return
     r = trace.result
-    adjusted = adjusted_complier_effect(toolbox.df, outcome, data_source=toolbox.data_source)
     cols = st.columns(5)
     cols[0].metric("Treated users exposed", f"{r['exposure_rate_treated']:.1%}")
     cols[1].metric("Intent-to-treat effect", f"{r['itt'] * 100:+.3f} pp")
     cols[2].metric("Effect on exposed (CACE)", f"{r['cace'] * 100:+.2f} pp")
-    cols[3].metric("CACE adjusted for features", f"{adjusted.cace * 100:+.2f} pp")
+    cols[3].metric("CACE without adjustment", f"{r['unadjusted_cace'] * 100:+.2f} pp")
     cols[4].metric("Naive exposed vs control", f"{r['naive_exposed_vs_control'] * 100:+.2f} pp")
     st.write(explain("complier_effect", r))
     st.caption(
-        "Assignment is slightly predictable from the features, so the raw CACE inherits "
-        "the bias of the raw intent-to-treat effect. Adjusting both for the features gives "
-        f"{adjusted.cace * 100:+.2f} pp "
-        f"(95% CI {adjusted.cace_ci_low * 100:.2f} to {adjusted.cace_ci_high * 100:.2f}). "
-        "The language model tool still returns the raw figure."
+        "Assignment is slightly predictable from the features, so a raw comparison is biased. "
+        "The effects here are adjusted for the features. The rates below are not."
     )
     if r["one_sided"] and r["complier_rate_control"] is not None:
         st.dataframe(
