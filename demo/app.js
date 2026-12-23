@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var D, outcome = "conversion";
+  var D, outcome = "visit";
   var css = getComputedStyle(document.documentElement);
   function token(name) { return css.getPropertyValue(name).trim(); }
   function layout(extra) {
@@ -132,7 +132,7 @@
   }
 
   function renderPolicy() {
-    var q = o().qini, sc = o().policy_scale;
+    var C = D.outcomes.conversion, q = C.qini, sc = C.policy_scale;  // always purchases: the value is per conversion
     var audience = Math.max(1000, +$("audience").value || 1000000), value = Math.max(0.01, +$("value").value || 30), cost = Math.max(0, +$("cost").value || 0);
     var scale = audience / (sc.n_test * sc.treated_share_test), finalQ = q.curve_qini[q.curve_qini.length - 1];
     // The share is chosen on the training users and paid for on the held-out ones, as in core/policy.py.

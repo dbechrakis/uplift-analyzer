@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Uplift Analyzer Explorer</title>
+<title>The ad brought extra visits, but a quarter fewer than it seemed</title>
 <meta name="description" content="Interactive results explorer for incrementality analysis of the Criteo uplift dataset: effects, randomization checks, exposure, segments, uplift targeting and test sizing.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Did the ad cause extra visits, for whom, and was it worth the cost?">
@@ -15,12 +15,12 @@
 </head>
 <body>
 <header>
-  <h1>Uplift Analyzer Explorer</h1>
-  <p class="lead">Incrementality of a marketing treatment on the Criteo Uplift dataset: what the treatment did, who it worked for, and what targeting it is worth.</p>
+  <h1>The ad brought extra visits, but a quarter fewer than it seemed</h1>
+  <p class="lead">Among 13.98 million users of Criteo's randomized tests, the group with the ad visited the site more often: +1.03 points. But the two groups were not quite alike. Compare like with like and it is <strong>+0.77</strong>. Below: who the ad worked for, and when it pays to show it.</p>
   <div class="notice" id="notice">Loading results...</div>
   <div class="bar">
     <label>Outcome
-      <select id="outcome"><option value="conversion">conversion (purchase)</option><option value="visit">visit (site visit)</option></select>
+      <select id="outcome"><option value="visit">visit (site visit)</option><option value="conversion">conversion (purchase)</option></select>
     </label>
   </div>
 </header>
@@ -33,7 +33,7 @@
     <div class="chart" id="chart-segments"></div><table id="segment-table"></table></section>
   <section id="uplift"><h2>5. Can a model find the responders?</h2><div class="chart" id="chart-qini"></div><p id="qini-text"></p><div class="chart" id="chart-learners"></div><p id="learners-text"></p></section>
   <section id="policy"><h2>6. What is targeting worth? (scenario)</h2>
-    <p class="small">Value and cost are assumptions you set. The profit curve is computed from the held-out Qini curve of the uplift model.</p>
+    <p class="small">Value and cost are assumptions you set. This part always counts purchases, whatever outcome is chosen above. The profit curve is computed from the held-out Qini curve of the uplift model.</p>
     <div class="bar">
       <label>Audience size <input type="number" id="audience" min="1000" step="100000" value="1000000"></label>
       <label>Value per conversion <input type="number" id="value" min="0.01" step="1" value="30"></label>
