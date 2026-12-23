@@ -214,3 +214,7 @@ Run once with `make sequential` on the design fixed above (design commit `25b64f
 
 - The tool `complier_effect` returned the raw estimate, although this file calls the adjusted one the better estimate. Its `itt` and `cace` are now adjusted for the features, and the raw ones follow as `unadjusted_itt` and `unadjusted_cace`. The complier and never-taker rates stay unadjusted, and the app says so.
 - `evals/results.json` holds answers from the old tool result, so its recorded answers on exposed users quote raw figures. It was not rerun. The CI evaluation on synthetic data runs with the new result.
+
+## Author names in the commit history — 2026-12-23
+
+The author names in the history of `main` were cleaned on this day, so every commit id from the first changed commit on is new. The files, the order and the dates of every commit are the same, which was checked commit by commit before the change. Commit ids quoted in this repository are the original ones, up to `54c8cde`. They still open on GitHub through the pull requests, which also keep the original push times.
