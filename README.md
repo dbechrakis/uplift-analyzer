@@ -2,49 +2,44 @@
 
 [![CI](https://github.com/dbechrakis/uplift-analyzer/actions/workflows/ci.yml/badge.svg)](https://github.com/dbechrakis/uplift-analyzer/actions/workflows/ci.yml)
 [![LLM evaluation](https://github.com/dbechrakis/uplift-analyzer/actions/workflows/llm-eval.yml/badge.svg)](https://github.com/dbechrakis/uplift-analyzer/actions/workflows/llm-eval.yml)
-![Python 3.12](https://img.shields.io/badge/python-3.12-blue)
-![License MIT](https://img.shields.io/badge/license-MIT-green)
 
-**Did the ad actually cause extra visits? For whom? And is targeting worth the cost?** Incrementality analysis on **13.98 million users** from Criteo's randomized tests, with a local LLM that explains the results in plain language but is never allowed to compute them.
+**Did the ad cause extra visits, for whom, and is it worth the cost?** An analysis of **13.98 million users** from Criteo's randomized tests, with a local language model that explains the results but is never allowed to compute them.
 
-**[Open the interactive explorer](https://dbechrakis.github.io/uplift-analyzer/)** · [Case study](docs/case-study-imperfect-randomization.md) · [Validation record](VALIDATION.md) · [Run it locally](#run-it)
+**[Open the interactive page](https://dbechrakis.github.io/uplift-analyzer/)** · [Case study](docs/case-study-imperfect-randomization.md) · [Validation](VALIDATION.md)
 
-![Overview tab](docs/screenshots/overview.png)
+[![The page opens with the finding: extra visits, but a quarter fewer than it seemed](docs/page.png)](https://dbechrakis.github.io/uplift-analyzer/)
 
 ## Findings
 
-- **The ad works, but less than it looks.** The raw effect on visits is **+1.03 pp**. Adjusted for user features it is **+0.77 pp**, because assignment turned out to be slightly predictable (classifier AUC 0.508), even though the standard split check passed. Two independent corrections agree.
-- **The real effect hides in the people who saw the ad.** Only 3.6% of treated users were exposed. Among them, the effect on visits is about **+22 pp** (instrumental-variable estimate, adjusted).
-- **A model finds the responders.** The top 10% of users by predicted uplift hold 75% of the incremental conversions. Corrected for the assignment imbalance, the conversion evidence gets weaker, and that is reported too.
-- **Blanket targeting loses money in a realistic scenario.** At 30 per conversion and 0.05 per contact, targeting everyone loses 15.7k per million users. Targeting the model's top 11.8% earns 20.9k, a share chosen on other users than the ones it is measured on.
-- **Peeking is expensive.** Checking a test 20 times and stopping at the first win declares a false winner in about **one experiment in four**. Group sequential rules hold the planned 5%.
+- **The ad works, but less than it looks.** The plain comparison says **+1.03 points** more visits. The two groups were not quite alike, although the standard check passed. Compared like with like it is **+0.77**.
+- **Few people saw it.** Only 3.6% of the group meant to see the ad did. Among them the effect on visits is about **+22 points**.
+- **A model finds who responds.** The top 10% of users hold 75% of the extra purchases. Corrected for the uneven groups, this evidence is weaker.
+- **Showing it to everyone can lose money.** With 30 earned per purchase and 0.05 spent per contact, it loses 15.7k per million users. Showing it to the best 11.8% earns 20.9k.
+- **Checking too often misleads.** Look at a test 20 times and stop at the first win, and about **one test in four** with no real effect declares a winner. The right stopping rules hold the planned 5%.
 
-## The LLM that cannot make up numbers
+## The language model that cannot make up numbers
 
-A 4B model (Qwen3, local, CPU only) picks one of eleven validated functions. The code computes, and the UI shows the call and its raw output. A grounding check flags any number in the answer that no tool returned, and a repair step rewrites or replaces flagged answers.
+A small model on the local machine picks one of eleven checked functions, the code computes, and the model explains. Any number in its answer that no function returned is flagged and repaired.
 
 | On 61 test questions | Result |
 |---|---|
 | Right function chosen first | 93.4% |
-| Answers fully grounded, before repair | 72.1% |
-| Answers fully grounded, with repair on (first run) | 100% |
-
-The errors it caught were real: a tenfold unit slip and the model's own wrong arithmetic. [How the evaluation works](DETAILS.md#llm-evaluation).
+| Answers with every number traced, before repair | 72.1% |
+| Answers with every number traced, after repair (first run) | 100% |
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    D[(Criteo Uplift v2.1)] --> C[Statistics core:<br/>effects, balance, IV, Qini, policy, power]
-    C --> T[Validated tools]
-    T --> UI[Streamlit app]
-    UI <--> A[Agent loop]
-    A <--> M[Local LLM]
-    UI --> G[Grounding check]
-    C --> P[Static explorer on GitHub Pages]
+    D[(Criteo data)] --> C[Statistics]
+    C --> T[Checked functions]
+    T --> UI[App]
+    UI <--> M[Local LLM]
+    UI --> G[Number check]
+    C --> P[Public page]
 ```
 
-Runs in hardened containers: non-root, read-only, no internet access, digest-pinned images, hash-pinned dependencies and Trivy scans in CI. Zero spend, with open data and no paid APIs.
+It runs in locked-down containers with no internet access, uses open data and costs nothing.
 
 ## Run it
 
@@ -54,19 +49,17 @@ make install
 make run                                      # http://localhost:8501
 ```
 
-No dataset? Pick "Synthetic demo" in the sidebar. The LLM and Docker setup are in [DETAILS.md](DETAILS.md#quick-start).
+No dataset? Pick "Synthetic demo" in the sidebar.
 
 ## Limits
 
-- **Benchmark, not a forecast.** Criteo pooled and sub-sampled several tests, so effect sizes do not predict a real campaign.
-- **Adjustment covers observed features only.** Unobserved imbalance would remain.
-- **Targeting profit is a scenario** with assumed value and cost, and its interval is wide: 5.5k to 35.6k around 20.9k.
-- **A small model can still misread a correct number.** The check catches invented numbers, not wrong interpretations.
+- **A benchmark, not a forecast.** Criteo mixed and sampled several tests, so the sizes do not predict a real campaign.
+- **Only measured differences are corrected.** Hidden ones would remain.
+- **The profit is a scenario** with assumed value and cost, and its interval is wide: 5.5k to 35.6k.
+- **The number check does not catch a wrong reading** of a correct number.
 
-## Go deeper
+**Go deeper:** [Full write-up and every table](DETAILS.md) · [LLM evaluation](DETAILS.md#llm-evaluation) · [Sequential testing](docs/sequential-method.md) · [Security](SECURITY.md)
 
-[Full write-up and every table](DETAILS.md) · [Sequential testing method](docs/sequential-method.md) · [Security](SECURITY.md) · [Validation record](VALIDATION.md)
-
-Data: Criteo Uplift dataset, CC BY-NC-SA 4.0, not redistributed here. Diemert, Betlei, Renaudin, Amini. *A Large Scale Benchmark for Uplift Modeling*. AdKDD 2018.
+Data: Criteo Uplift, CC BY-NC-SA 4.0, not included here. Diemert, Betlei, Renaudin, Amini, *A Large Scale Benchmark for Uplift Modeling*, AdKDD 2018.
 
 Built by [Dimitris Bechrakis](https://github.com/dbechrakis) · MIT License
